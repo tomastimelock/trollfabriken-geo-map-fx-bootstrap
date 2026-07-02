@@ -33,7 +33,12 @@ def render_static(params: MapParams, output_path: Path | None = None) -> bytes:
     gdf, id_col = load_for_view(params.view, params.scope)
 
     # Re-validate (coordinate rounding may have introduced degenerate edges)
-    gdf["geometry"] = gdf["geometry"].apply(make_valid)
+    def _safe_make_valid(geom):
+        try:
+            return make_valid(geom)
+        except Exception:
+            return geom
+    gdf["geometry"] = gdf["geometry"].apply(_safe_make_valid)
 
     # Attach values
     gdf["_value"] = gdf[id_col].map(params.values)
